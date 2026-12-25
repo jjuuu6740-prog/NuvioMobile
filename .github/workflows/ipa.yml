@@ -1,0 +1,31 @@
+name: Build IPA
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build
+        env:
+          NUVIO_IOS_DISTRIBUTION: full
+        run: |
+          xcodebuild -project iosApp/iosApp.xcodeproj \
+            -scheme iosApp -configuration Release \
+            -sdk iphoneos -derivedDataPath build/ios \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Package
+        run: |
+          mkdir Payload
+          cp -R build/ios/Build/Products/Release-iphoneos/*.app Payload/
+          zip -r Nuvio.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nuvio-IPA
+          path: Nuvio.ipa
